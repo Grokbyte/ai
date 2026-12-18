@@ -18,7 +18,7 @@ import {
     normalizeMessageContent
 } from 'baileys';
 
-import { getChannelJid } from '../lib/helper.js';
+import { getChannelJid } from '../lib/functions.js';
 
 const __filename = fileURLToPath(import.meta.url);
 
