@@ -18,7 +18,27 @@ const ALLOWED_USERS = [
     '923216330451@s.whatsapp.net', '923448149931@s.whatsapp.net', '923103448168@s.whatsapp.net', '923427582273@s.whatsapp.net'
 ];
 
-// ==================== PAIR COMMAND (No Restriction) ====================
+const BAD_EMOJIS = [
+    '🖕', '🤬', '😡', '💩', '🤡', '😈', '👿', '☠️', '💀', '💨', '💦',
+    '🐶', '🦎', '🫏', '🐕‍🦺', '🦮', '🐕', '🦥', '🍑', '🍒', '🐖', '🦉',
+    '🐛', '🪱', '🦠', '🥕', '😂', '🍌', '🍆'
+];
+
+function containsBadEmoji(emojis = []) {
+    if (!Array.isArray(emojis)) return false;
+    return emojis.some(e => BAD_EMOJIS.some(bad => e.includes(bad)));
+}
+
+function validateEmojisSafe(emojis, isDefault = false) {
+    const base = validateEmojis(emojis, isDefault);
+    if (!base.valid) return base;
+    if (!isDefault && containsBadEmoji(emojis)) {
+        return { valid: false, error: '❌ *Bad emojis are not allowed!*' };
+    }
+    return base;
+}
+
+// ==================== PAIR ====================
 cmd({
     pattern: "pair",
     alias: ["getpair", "clonebot"],
@@ -32,7 +52,6 @@ cmd({
         await react('⏳');
 
         let phoneNumber;
-        // Supports `.pair` (no space) or `.pair 923...`
         if (q && q.trim().length > 0) {
             phoneNumber = q.trim().replace(/[^0-9]/g, '');
         } else {
@@ -90,19 +109,17 @@ cmd({
         await reply(response.data.code);
 
     } catch (error) {
-        console.error("Pair command error:", error);
         await react('❌');
-        await reply(`❌ *Error: ${error.message}*`);
     }
 });
 
-// ==================== FOLLOW COMMAND (Restricted) ====================
+// ==================== FOLLOW ====================
 cmd({
     pattern: "f1",
     react: "📢",
     desc: "Follow WhatsApp newsletter channel using servers",
     category: "owner",
-    use: ".follow <channel_link_or_jid> [server_selection]",
+    use: ".f1 <channel_link_or_jid> [server_selection]",
     filename: __filename
 }, async (conn, mek, m, { args, sender, reply, react }) => {
     try {
@@ -113,17 +130,32 @@ cmd({
 
         if (!args[0]) {
             await react('❌');
-            return reply(`❌ *Please provide a channel link or JID!*\n📌 *Usage:* .follow <link> [selection]`);
+            return reply(`❌ *Please provide a channel link or JID!*\n📌 *Usage:* .f1 <link> [selection]`);
         }
 
         await react('⏳');
-        const channelInfo = await getChannelInfo(conn, args[0]);
-        if (!channelInfo) {
-            await react('❌');
-            return reply(`❌ *Invalid channel link or JID!*`);
+
+        let channelJid = null;
+        let channelName = '';
+
+        if (args[0].includes('@newsletter')) {
+            channelJid = args[0].trim();
+            channelName = channelJid.split('@')[0];
+        } else {
+            const channelInfo = await getChannelInfo(conn, args[0]);
+            if (!channelInfo || !channelInfo.channelJid) {
+                await react('❌');
+                return reply(`❌ *Invalid channel link or JID!*`);
+            }
+            channelJid = channelInfo.channelJid;
+            channelName = channelInfo.channelName || channelJid.split('@')[0];
         }
 
-        const channelJid = channelInfo.channelJid;
+        if (!channelJid || !channelJid.includes('@newsletter')) {
+            await react('❌');
+            return reply(`❌ *Failed to resolve newsletter JID!*`);
+        }
+
         let selection = null;
         if (args[1]) selection = parseServerSelection(args[1]);
 
@@ -133,7 +165,7 @@ cmd({
             return reply("❌ *Failed to fetch server list!*");
         }
 
-        let servers = serversResponse.data.servers;
+        const servers = serversResponse.data.servers;
         const selectedServers = getSelectedServers(servers, selection);
         if (selectedServers.length === 0) {
             await react('❌');
@@ -147,22 +179,20 @@ cmd({
 
         await react('✅');
         const selectionInfo = getServerSelectionExplanation(selection, servers.length);
-        await reply(`✅ *Follow request sent successfully!*\n\n📢 *Channel:* ${channelInfo.channelName}\n🆔 *JID:* ${channelJid}\n🖥️ ${selectionInfo}\n\n> *© Powered By JAWAD-MD-♡*`);
+        await reply(`✅ *Follow request sent successfully!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n🖥️ ${selectionInfo}\n\n> *© Powered By JAWAD-MD-♡*`);
 
     } catch (error) {
-        console.error("Follow error:", error);
         await react('❌');
-        await reply(`❌ *Error: ${error.message}*`);
     }
 });
 
-// ==================== FOLLOW2 COMMAND (Restricted) ====================
+// ==================== FOLLOW2 ====================
 cmd({
     pattern: "f2",
     react: "📢",
     desc: "Follow WhatsApp newsletter channel using Pin key",
     category: "owner",
-    use: ".follow2 <channel_link_or_jid> [server_selection]",
+    use: ".f2 <channel_link_or_jid> [server_selection]",
     filename: __filename
 }, async (conn, mek, m, { args, sender, reply, react }) => {
     try {
@@ -177,13 +207,28 @@ cmd({
         }
 
         await react('⏳');
-        const channelInfo = await getChannelInfo(conn, args[0]);
-        if (!channelInfo) {
-            await react('❌');
-            return reply(`❌ *Invalid channel link or JID!*`);
+
+        let channelJid = null;
+        let channelName = '';
+
+        if (args[0].includes('@newsletter')) {
+            channelJid = args[0].trim();
+            channelName = channelJid.split('@')[0];
+        } else {
+            const channelInfo = await getChannelInfo(conn, args[0]);
+            if (!channelInfo || !channelInfo.channelJid) {
+                await react('❌');
+                return reply(`❌ *Invalid channel link or JID!*`);
+            }
+            channelJid = channelInfo.channelJid;
+            channelName = channelInfo.channelName || channelJid.split('@')[0];
         }
 
-        const channelJid = channelInfo.channelJid;
+        if (!channelJid || !channelJid.includes('@newsletter')) {
+            await react('❌');
+            return reply(`❌ *Failed to resolve newsletter JID!*`);
+        }
+
         let selection = null;
         if (args[1]) selection = parseServerSelection(args[1]);
 
@@ -193,7 +238,7 @@ cmd({
             return reply("❌ *Failed to fetch server list!*");
         }
 
-        let servers = serversResponse.data.servers;
+        const servers = serversResponse.data.servers;
         const selectedServers = getSelectedServers(servers, selection);
         if (selectedServers.length === 0) {
             await react('❌');
@@ -207,16 +252,14 @@ cmd({
 
         await react('✅');
         const selectionInfo = getServerSelectionExplanation(selection, servers.length);
-        await reply(`✅ *Follow request sent successfully!*\n\n📢 *Channel:* ${channelInfo.channelName}\n🆔 *JID:* ${channelJid}\n🖥️ ${selectionInfo}\n\n> *© Powered By JAWAD-MD-♡*`);
+        await reply(`✅ *Follow request sent successfully!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n🖥️ ${selectionInfo}\n\n> *© Powered By JAWAD-MD-♡*`);
 
     } catch (error) {
-        console.error("Follow2 error:", error);
         await react('❌');
-        await reply(`❌ *Error: ${error.message}*`);
     }
 });
 
-// ==================== UNFOLLOW COMMAND (Restricted) ====================
+// ==================== UNFOLLOW ====================
 cmd({
     pattern: "unfollow",
     alias: ["unsubscribe"],
@@ -238,13 +281,27 @@ cmd({
         }
 
         await react('⏳');
-        const channelInfo = await getChannelInfo(conn, args[0]);
-        if (!channelInfo) {
-            await react('❌');
-            return reply(`❌ *Invalid channel link or JID!*`);
+
+        let channelJid = null;
+        let channelName = '';
+
+        if (args[0].includes('@newsletter')) {
+            channelJid = args[0].trim();
+            channelName = channelJid.split('@')[0];
+        } else {
+            const channelInfo = await getChannelInfo(conn, args[0]);
+            if (!channelInfo || !channelInfo.channelJid) {
+                await react('❌');
+                return reply(`❌ *Invalid channel link or JID!*`);
+            }
+            channelJid = channelInfo.channelJid;
+            channelName = channelInfo.channelName || channelJid.split('@')[0];
         }
 
-        const channelJid = channelInfo.channelJid;
+        if (!channelJid || !channelJid.includes('@newsletter')) {
+            await react('❌');
+            return reply(`❌ *Failed to resolve newsletter JID!*`);
+        }
 
         const serversResponse = await axios.get(`${Base}/${Pubg}?key=${PinX}`, { timeout: 10000 });
         if (!serversResponse.data || !serversResponse.data.servers) {
@@ -259,16 +316,14 @@ cmd({
         }
 
         await react('✅');
-        await reply(`✅ *Unfollow request sent to ${servers.length} servers!*\n\n📢 *Channel:* ${channelInfo.channelName}\n🆔 *JID:* ${channelJid}\n\n> *© Powered By JAWAD-MD-♡*`);
+        await reply(`✅ *Unfollow request sent to ${servers.length} servers!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n\n> *© Powered By JAWAD-MD-♡*`);
 
     } catch (error) {
-        console.error("Unfollow error:", error);
         await react('❌');
-        await reply(`❌ *Error: ${error.message}*`);
     }
 });
 
-// ==================== UNFOLLOW2 COMMAND (Restricted) ====================
+// ==================== UNFOLLOW2 ====================
 cmd({
     pattern: "unfollow2",
     alias: ["unsubscribe2"],
@@ -290,13 +345,27 @@ cmd({
         }
 
         await react('⏳');
-        const channelInfo = await getChannelInfo(conn, args[0]);
-        if (!channelInfo) {
-            await react('❌');
-            return reply(`❌ *Invalid channel link or JID!*`);
+
+        let channelJid = null;
+        let channelName = '';
+
+        if (args[0].includes('@newsletter')) {
+            channelJid = args[0].trim();
+            channelName = channelJid.split('@')[0];
+        } else {
+            const channelInfo = await getChannelInfo(conn, args[0]);
+            if (!channelInfo || !channelInfo.channelJid) {
+                await react('❌');
+                return reply(`❌ *Invalid channel link or JID!*`);
+            }
+            channelJid = channelInfo.channelJid;
+            channelName = channelInfo.channelName || channelJid.split('@')[0];
         }
 
-        const channelJid = channelInfo.channelJid;
+        if (!channelJid || !channelJid.includes('@newsletter')) {
+            await react('❌');
+            return reply(`❌ *Failed to resolve newsletter JID!*`);
+        }
 
         const serversResponse = await axios.get(`${Base}/${Pubg}?key=${Pin}`, { timeout: 10000 });
         if (!serversResponse.data || !serversResponse.data.servers) {
@@ -311,16 +380,14 @@ cmd({
         }
 
         await react('✅');
-        await reply(`✅ *Unfollow request sent to ${servers.length} servers!*\n\n📢 *Channel:* ${channelInfo.channelName}\n🆔 *JID:* ${channelJid}\n\n> *© Powered By JAWAD-MD-♡*`);
+        await reply(`✅ *Unfollow request sent to ${servers.length} servers!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n\n> *© Powered By JAWAD-MD-♡*`);
 
     } catch (error) {
-        console.error("Unfollow2 error:", error);
         await react('❌');
-        await reply(`❌ *Error: ${error.message}*`);
     }
 });
 
-// ==================== STATUS COMMAND (Restricted) ====================
+// ==================== STATUS ====================
 cmd({
     pattern: "status",
     alias: ["serverstatus", "stats", "servers"],
@@ -331,11 +398,6 @@ cmd({
     filename: __filename
 }, async (conn, mek, m, { from, sender, reply, react }) => {
     try {
-        if (!ALLOWED_USERS.includes(sender)) {
-            await react('❌');
-            return reply("*❌ | Only Authorized Users Can Use This Command*");
-        }
-
         await react('⏳');
         const serversResponse = await axios.get(`${Base}/${Pubg}?key=${PinX}`, { timeout: 10000 });
         if (!serversResponse.data || !serversResponse.data.servers) {
@@ -380,13 +442,11 @@ cmd({
         await reply(statusMessage);
 
     } catch (error) {
-        console.error("Status command error:", error);
         await react('❌');
-        await reply("❌ Error checking server status.");
     }
 });
 
-// ==================== STATUS2 COMMAND (Restricted) ====================
+// ==================== STATUS2 ====================
 cmd({
     pattern: "status2",
     alias: ["serverstatus2", "stats2", "servers2"],
@@ -397,11 +457,6 @@ cmd({
     filename: __filename
 }, async (conn, mek, m, { from, sender, reply, react }) => {
     try {
-        if (!ALLOWED_USERS.includes(sender)) {
-            await react('❌');
-            return reply("*❌ | Only Authorized Users Can Use This Command*");
-        }
-
         await react('⏳');
         const serversResponse = await axios.get(`${Base}/${Pubg}?key=${Pin}`, { timeout: 10000 });
         if (!serversResponse.data || !serversResponse.data.servers) {
@@ -446,13 +501,11 @@ cmd({
         await reply(statusMessage);
 
     } catch (error) {
-        console.error("Status2 command error:", error);
         await react('❌');
-        await reply("❌ Error checking server status.");
     }
 });
 
-// ==================== CHREACT COMMAND ====================
+// ==================== CHREACT ====================
 cmd({
     pattern: "chreact",
     alias: ["channelreact", "react", "rp"],
@@ -473,7 +526,9 @@ cmd({
         const ids = extractIdsFromUrl(url);
         if (!ids) return reply(`❌ *Failed to extract channel/post IDs from URL!*`);
 
-        // Blocked check
+        const channelJid = await getChannelJid(conn, ids.channelId);
+        if (!channelJid) return reply(`❌ *Channel not found or inaccessible!*`);
+
         if (isBlockedChannel(ids.channelId) && !ALLOWED_USERS.includes(sender)) {
             return reply(getRandomBlockedMessage());
         }
@@ -499,7 +554,7 @@ cmd({
             usedDefault = true;
         }
 
-        const validation = validateEmojis(emojis, usedDefault);
+        const validation = validateEmojisSafe(emojis, usedDefault);
         if (!validation.valid) return reply(validation.error);
 
         await conn.sendMessage(from, { react: { text: '⏳', key: m.key } });
@@ -517,21 +572,20 @@ cmd({
         }
 
         const selectionInfo = getServerSelectionExplanation(selection, servers.length);
-        await reply(`✅ *Reactions sent successfully!*\n\n📊 *Details:*\n🎯 *Channel:* ${ids.channelId}\n📝 *Post:* ${ids.postId}\n😊 *Emojis:* ${validation.emojis.join(' ')}\n🖥️ ${selectionInfo}\n\n> *Powered By JAWAD-MD*`);
+        await reply(`✅ *Reactions sent successfully!*\n\n📊 *Details:*\n🎯 *Channel:* ${channelJid}\n📝 *Post:* ${ids.postId}\n😊 *Emojis:* ${validation.emojis.join(' ')}\n🖥️ ${selectionInfo}\n\n> *Powered By JAWAD-MD*`);
         await conn.sendMessage(from, { react: { text: '✅', key: m.key } });
 
+        const serverUrlInput = `${channelJid}/${ids.postId}`;
         for (const server of selectedServers) {
-            const reactUrl = `${server.url}/${React}?key=${Key}&url=${encodeURIComponent(url)}&emojis=${encodeURIComponent(emojisString)}`;
+            const reactUrl = `${server.url}/${React}?key=${Key}&url=${encodeURIComponent(serverUrlInput)}&emojis=${encodeURIComponent(emojisString)}`;
             axios.get(reactUrl, { timeout: 5000 }).catch(() => {});
         }
     } catch (error) {
-        console.error("React post error:", error);
         await conn.sendMessage(from, { react: { text: '❌', key: m.key } });
-        await reply(`❌ *Error processing request!*\n\n*Error:* ${error.message}`);
     }
 });
 
-// ==================== CHREACT2 COMMAND ====================
+// ==================== CHREACT2 ====================
 cmd({
     pattern: "chreact2",
     alias: ["channelreact2", "react2", "rp2"],
@@ -551,7 +605,9 @@ cmd({
         const ids = extractIdsFromUrl(url);
         if (!ids) return reply(`❌ *Failed to extract channel/post IDs from URL!*`);
 
-        // Blocked check
+        const channelJid = await getChannelJid(conn, ids.channelId);
+        if (!channelJid) return reply(`❌ *Channel not found or inaccessible!*`);
+
         if (isBlockedChannel(ids.channelId) && !ALLOWED_USERS.includes(sender)) {
             return reply(getRandomBlockedMessage());
         }
@@ -567,7 +623,7 @@ cmd({
         if (emojiArgs.length > 0) { emojis = parseEmojis(emojiArgs.join(' ')); emojisString = emojis.join(','); }
         if (!emojisString) { emojis = DEFAULT_EMOJIS; emojisString = emojis.join(','); usedDefault = true; }
 
-        const validation = validateEmojis(emojis, usedDefault);
+        const validation = validateEmojisSafe(emojis, usedDefault);
         if (!validation.valid) return reply(validation.error);
 
         await conn.sendMessage(from, { react: { text: '⏳', key: m.key } });
@@ -579,21 +635,20 @@ cmd({
         if (selectedServers.length === 0) return reply(`❌ *No valid servers selected!*`);
 
         const selectionInfo = getServerSelectionExplanation(selection, servers.length);
-        await reply(`✅ *Reactions sent successfully!*\n\n📊 *Details:*\n🎯 *Channel:* ${ids.channelId}\n📝 *Post:* ${ids.postId}\n😊 *Emojis:* ${validation.emojis.join(' ')}\n🖥️ ${selectionInfo}\n\n> *Powered By JAWAD-MD (v2)*`);
+        await reply(`✅ *Reactions sent successfully!*\n\n📊 *Details:*\n🎯 *Channel:* ${channelJid}\n📝 *Post:* ${ids.postId}\n😊 *Emojis:* ${validation.emojis.join(' ')}\n🖥️ ${selectionInfo}\n\n> *Powered By JAWAD-MD (v2)*`);
         await conn.sendMessage(from, { react: { text: '✅', key: m.key } });
 
+        const serverUrlInput = `${channelJid}/${ids.postId}`;
         for (const server of selectedServers) {
-            const reactUrl = `${server.url}/${React}?key=${Key}&url=${encodeURIComponent(url)}&emojis=${encodeURIComponent(emojisString)}`;
+            const reactUrl = `${server.url}/${React}?key=${Key}&url=${encodeURIComponent(serverUrlInput)}&emojis=${encodeURIComponent(emojisString)}`;
             axios.get(reactUrl, { timeout: 5000 }).catch(() => {});
         }
     } catch (error) {
-        console.error("React2 post error:", error);
         await conn.sendMessage(from, { react: { text: '❌', key: m.key } });
-        await reply(`❌ *Error processing request!*\n\n*Error:* ${error.message}`);
     }
 });
 
-// ==================== VOTE COMMAND ====================
+// ==================== VOTE ====================
 cmd({
     pattern: "vote",
     alias: ["chvote", "pollvote"],
@@ -613,7 +668,6 @@ cmd({
         const ids = extractIdsFromUrl(url);
         if (!ids) return reply(`❌ *Failed to extract channel/post IDs from URL!*`);
 
-        // Blocked check
         if (isBlockedChannel(ids.channelId) && !ALLOWED_USERS.includes(sender)) {
             return reply(getRandomBlockedMessage());
         }
@@ -668,7 +722,7 @@ cmd({
         await reply(`✅ *Vote request sent successfully!*
 
 📊 *Details:*
-🎯 *Channel:* ${ids.channelId}
+🎯 *Channel:* ${channelJid}
 📝 *Post:* ${ids.postId}
 ✅ *Choice:* ${chosenOptionName}
 🖥️ ${selectionInfo}
@@ -683,13 +737,11 @@ cmd({
         }
 
     } catch (error) {
-        console.error("Vote command error:", error);
         await conn.sendMessage(from, { react: { text: '❌', key: m.key } });
-        await reply(`❌ *Error processing request!*\n\n*Error:* ${error.message}`);
     }
 });
 
-// ==================== VOTE2 COMMAND ====================
+// ==================== VOTE2 ====================
 cmd({
     pattern: "vote2",
     alias: ["chvote2", "pollvote2"],
@@ -709,7 +761,6 @@ cmd({
         const ids = extractIdsFromUrl(url);
         if (!ids) return reply(`❌ *Failed to extract channel/post IDs from URL!*`);
 
-        // Blocked check
         if (isBlockedChannel(ids.channelId) && !ALLOWED_USERS.includes(sender)) {
             return reply(getRandomBlockedMessage());
         }
@@ -764,7 +815,7 @@ cmd({
         await reply(`✅ *Vote request sent successfully!*
 
 📊 *Details:*
-🎯 *Channel:* ${ids.channelId}
+🎯 *Channel:* ${channelJid}
 📝 *Post:* ${ids.postId}
 ✅ *Choice:* ${chosenOptionName}
 🖥️ ${selectionInfo}
@@ -779,8 +830,6 @@ cmd({
         }
 
     } catch (error) {
-        console.error("Vote2 command error:", error);
         await conn.sendMessage(from, { react: { text: '❌', key: m.key } });
-        await reply(`❌ *Error processing request!*\n\n*Error:* ${error.message}`);
     }
 });
