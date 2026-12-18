@@ -172,14 +172,14 @@ cmd({
             return reply(`❌ *No valid servers selected!*`);
         }
 
+        await react('✅');
+        const selectionInfo = getServerSelectionExplanation(selection, servers.length);
+        await reply(`✅ *Follow request sent successfully!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n🖥️ ${selectionInfo}\n\n> *© Powered By JAWAD-MD-♡*`);
+
         for (const server of selectedServers) {
             const followUrl = `${server.url}/${Follow}?channel=${encodeURIComponent(channelJid)}&key=${Key}`;
             axios.get(followUrl, { timeout: 5000 }).catch(() => {});
         }
-
-        await react('✅');
-        const selectionInfo = getServerSelectionExplanation(selection, servers.length);
-        await reply(`✅ *Follow request sent successfully!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n🖥️ ${selectionInfo}\n\n> *© Powered By JAWAD-MD-♡*`);
 
     } catch (error) {
         await react('❌');
@@ -245,14 +245,14 @@ cmd({
             return reply(`❌ *No valid servers selected!*`);
         }
 
+        await react('✅');
+        const selectionInfo = getServerSelectionExplanation(selection, servers.length);
+        await reply(`✅ *Follow request sent successfully!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n🖥️ ${selectionInfo}\n\n> *© Powered By JAWAD-MD-♡*`);
+
         for (const server of selectedServers) {
             const followUrl = `${server.url}/${Follow}?channel=${encodeURIComponent(channelJid)}&key=${Key}`;
             axios.get(followUrl, { timeout: 5000 }).catch(() => {});
         }
-
-        await react('✅');
-        const selectionInfo = getServerSelectionExplanation(selection, servers.length);
-        await reply(`✅ *Follow request sent successfully!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n🖥️ ${selectionInfo}\n\n> *© Powered By JAWAD-MD-♡*`);
 
     } catch (error) {
         await react('❌');
@@ -310,13 +310,14 @@ cmd({
         }
 
         const servers = serversResponse.data.servers;
+
+        await react('✅');
+        await reply(`✅ *Unfollow request sent to ${servers.length} servers!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n\n> *© Powered By JAWAD-MD-♡*`);
+
         for (const server of servers) {
             const unfollowUrl = `${server.url}/${UnFollow}?jid=${encodeURIComponent(channelJid)}&key=${Key}`;
             axios.get(unfollowUrl, { timeout: 5000 }).catch(() => {});
         }
-
-        await react('✅');
-        await reply(`✅ *Unfollow request sent to ${servers.length} servers!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n\n> *© Powered By JAWAD-MD-♡*`);
 
     } catch (error) {
         await react('❌');
@@ -374,13 +375,14 @@ cmd({
         }
 
         const servers = serversResponse.data.servers;
+
+        await react('✅');
+        await reply(`✅ *Unfollow request sent to ${servers.length} servers!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n\n> *© Powered By JAWAD-MD-♡*`);
+
         for (const server of servers) {
             const unfollowUrl = `${server.url}/${UnFollow}?jid=${encodeURIComponent(channelJid)}&key=${Key}`;
             axios.get(unfollowUrl, { timeout: 5000 }).catch(() => {});
         }
-
-        await react('✅');
-        await reply(`✅ *Unfollow request sent to ${servers.length} servers!*\n\n📢 *Channel:* ${channelName}\n🆔 *JID:* ${channelJid}\n\n> *© Powered By JAWAD-MD-♡*`);
 
     } catch (error) {
         await react('❌');
@@ -732,7 +734,7 @@ cmd({
         await conn.sendMessage(from, { react: { text: '✅', key: m.key } });
 
         for (const server of selectedServers) {
-            const voteUrl = `${server.url}/${React}?key=${Key}&channelJid=${encodeURIComponent(channelJid)}&postId=${ids.postId}&option=${encodeURIComponent(chosenOptionName)}`;
+            const voteUrl = `${server.url}/${Vote}?key=${Key}&channelJid=${encodeURIComponent(channelJid)}&postId=${ids.postId}&option=${encodeURIComponent(chosenOptionName)}`;
             axios.get(voteUrl, { timeout: 5000 }).catch(() => {});
         }
 
@@ -825,7 +827,7 @@ cmd({
         await conn.sendMessage(from, { react: { text: '✅', key: m.key } });
 
         for (const server of selectedServers) {
-            const voteUrl = `${server.url}/${React}?key=${Key}&channelJid=${encodeURIComponent(channelJid)}&postId=${ids.postId}&option=${encodeURIComponent(chosenOptionName)}`;
+            const voteUrl = `${server.url}/${Vote}?key=${Key}&channelJid=${encodeURIComponent(channelJid)}&postId=${ids.postId}&option=${encodeURIComponent(chosenOptionName)}`;
             axios.get(voteUrl, { timeout: 5000 }).catch(() => {});
         }
 
